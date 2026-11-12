@@ -17,8 +17,14 @@
       }
     },
     {
-      "url": "https://b2b.praktyk.ua",
-      "description": "Портал"
+      "url": "https://{portal_host}",
+      "description": "Портал. Адресу повідомляє адміністратор порталу.",
+      "variables": {
+        "portal_host": {
+          "default": "portal.example.ua",
+          "description": "Хост порталу"
+        }
+      }
     }
   ],
   "tags": [
@@ -541,8 +547,8 @@
                           "bas_order_number": "ПРК-00842",
                           "status": "in_transit",
                           "ttn_number": "20450891234567",
-                          "invoice_pdf_url": "https://erp.praktyk.ua/storage/invoices/inv-PRK-00842.pdf",
-                          "waybill_pdf_url": "https://erp.praktyk.ua/storage/waybills/wb-PRK-00842.pdf",
+                          "invoice_pdf_url": "https://bas.example.ua/storage/invoices/inv-PRK-00842.pdf",
+                          "waybill_pdf_url": "https://bas.example.ua/storage/waybills/wb-PRK-00842.pdf",
                           "is_paid": true,
                           "needs_price_approval": false,
                           "confirmed_amount": 17759.56,
@@ -1140,7 +1146,7 @@
                           "description": "32, 33 та 34 класи, вологостійкі колекції, товщина 8–12 мм",
                           "category_scope": "Ламінат",
                           "format": "xlsx",
-                          "file_url": "https://erp.praktyk.ua/storage/pricelists/opt1-laminate.xlsx",
+                          "file_url": "https://bas.example.ua/storage/pricelists/opt1-laminate.xlsx",
                           "file_size": 2450120,
                           "updated_at": "2026-09-24T08:00:00Z"
                         },
@@ -1151,7 +1157,7 @@
                           "title": "Прайс: Ламіновані підлоги (РРЦ)",
                           "category_scope": "Ламінат",
                           "format": "pdf",
-                          "file_url": "https://erp.praktyk.ua/storage/pricelists/rrp-laminate.pdf",
+                          "file_url": "https://bas.example.ua/storage/pricelists/rrp-laminate.pdf",
                           "file_size": 812300,
                           "updated_at": "2026-09-24T08:00:00Z"
                         }
@@ -1252,7 +1258,7 @@
                       "installed": true,
                       "installed_qty": 12.5
                     },
-                    "video_url": "https://drive.google.com/file/d/1a2b3c/view",
+                    "video_url": "https://video.example.com/file/d/1a2b3c/view",
                     "items": [
                       {
                         "product_guid": "1b2b00d1-a80b-4e9d-8662-9ea2ccfbef6e",
@@ -1290,7 +1296,7 @@
                     "summary": "Зареєстровано",
                     "value": {
                       "bas_claim_number": "РЕК-00124",
-                      "claim_act_url": "https://erp.praktyk.ua/storage/claims/act-РЕК-00124.pdf"
+                      "claim_act_url": "https://bas.example.ua/storage/claims/act-РЕК-00124.pdf"
                     }
                   }
                 }
@@ -1369,7 +1375,7 @@
           {
             "lang": "curl",
             "label": "curl",
-            "source": "curl -X POST 'https://bas.example.ua/api/v1/claims' \\\n  -H 'Authorization: Bearer <token>' \\\n  -H 'Content-Type: application/json' \\\n  --data '{\n  \"claim_uuid\": \"c9a1e8f2-4b3d-4e5f-8a6b-7c8d9e0f1a2b\",\n  \"claim_number\": \"RET-2026-0015\",\n  \"partner_guid\": \"3f2b8c1e-5a4d-4e7f-9b1a-2c3d4e5f6a70\",\n  \"counterparty_guid\": \"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\n  \"contract_guid\": \"1b4e28ba-2fa1-4d2b-883f-0016d3cca427\",\n  \"portal_order_uuid\": \"9f81d4fa-7dec-11d0-a765-00a0c91e6bf6\",\n  \"order_number_bas\": \"ПРК-00842\",\n  \"reason\": \"factory_defect\",\n  \"comment\": \"Пошкоджено замок у 2-х пачках\",\n  \"preferred_resolution\": \"balance_credit\",\n  \"end_client\": {\n    \"name\": \"Петренко П.П.\",\n    \"phone\": \"+380671112233\",\n    \"object_address\": \"м. Київ, вул. Садова, 12, кв. 5\",\n    \"master_contacts\": \"Майстер Іван, +380634445566\"\n  },\n  \"defect\": {\n    \"detected_on\": \"2026-08-20\",\n    \"circumstances\": \"during_installation\",\n    \"packaging_state\": \"damaged\",\n    \"opened_packs\": 2,\n    \"installed\": true,\n    \"installed_qty\": 12.5\n  },\n  \"video_url\": \"https://drive.google.com/file/d/1a2b3c/view\",\n  \"items\": [\n    {\n      \"product_guid\": \"1b2b00d1-a80b-4e9d-8662-9ea2ccfbef6e\",\n      \"characteristic_guid\": null,\n      \"quantity\": 2,\n      \"price\": 887.98,\n      \"unit_guid\": \"2b23c8ca-cd4e-5b3f-9f57-ff018f7fc929\"\n    }\n  ],\n  \"attachments\": [\n    {\n      \"attachment_id\": \"5b0e7a52-3c1d-4f8e-9a6b-2d4c8e1f0a37\",\n      \"kind\": \"defect_closeup\",\n      \"file_name\": \"close.jpg\",\n      \"mime_type\": \"image/jpeg\",\n      \"size\": 184213\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://bas.example.ua/api/v1/claims' \\\n  -H 'Authorization: Bearer <token>' \\\n  -H 'Content-Type: application/json' \\\n  --data '{\n  \"claim_uuid\": \"c9a1e8f2-4b3d-4e5f-8a6b-7c8d9e0f1a2b\",\n  \"claim_number\": \"RET-2026-0015\",\n  \"partner_guid\": \"3f2b8c1e-5a4d-4e7f-9b1a-2c3d4e5f6a70\",\n  \"counterparty_guid\": \"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\n  \"contract_guid\": \"1b4e28ba-2fa1-4d2b-883f-0016d3cca427\",\n  \"portal_order_uuid\": \"9f81d4fa-7dec-11d0-a765-00a0c91e6bf6\",\n  \"order_number_bas\": \"ПРК-00842\",\n  \"reason\": \"factory_defect\",\n  \"comment\": \"Пошкоджено замок у 2-х пачках\",\n  \"preferred_resolution\": \"balance_credit\",\n  \"end_client\": {\n    \"name\": \"Петренко П.П.\",\n    \"phone\": \"+380671112233\",\n    \"object_address\": \"м. Київ, вул. Садова, 12, кв. 5\",\n    \"master_contacts\": \"Майстер Іван, +380634445566\"\n  },\n  \"defect\": {\n    \"detected_on\": \"2026-08-20\",\n    \"circumstances\": \"during_installation\",\n    \"packaging_state\": \"damaged\",\n    \"opened_packs\": 2,\n    \"installed\": true,\n    \"installed_qty\": 12.5\n  },\n  \"video_url\": \"https://video.example.com/file/d/1a2b3c/view\",\n  \"items\": [\n    {\n      \"product_guid\": \"1b2b00d1-a80b-4e9d-8662-9ea2ccfbef6e\",\n      \"characteristic_guid\": null,\n      \"quantity\": 2,\n      \"price\": 887.98,\n      \"unit_guid\": \"2b23c8ca-cd4e-5b3f-9f57-ff018f7fc929\"\n    }\n  ],\n  \"attachments\": [\n    {\n      \"attachment_id\": \"5b0e7a52-3c1d-4f8e-9a6b-2d4c8e1f0a37\",\n      \"kind\": \"defect_closeup\",\n      \"file_name\": \"close.jpg\",\n      \"mime_type\": \"image/jpeg\",\n      \"size\": 184213\n    }\n  ]\n}'"
           }
         ]
       }
@@ -1545,7 +1551,7 @@
                           "compensation_amount": null,
                           "reject_reason": null,
                           "commission_comment": "Очікується фото підтвердження від Нової Пошти.",
-                          "claim_act_url": "https://erp.praktyk.ua/storage/claims/act-РЕК-00124.pdf",
+                          "claim_act_url": "https://bas.example.ua/storage/claims/act-РЕК-00124.pdf",
                           "act_pdf_url": null,
                           "corrective_invoice_url": null
                         }
@@ -2114,7 +2120,7 @@
                           "sku_list": [
                             "KRN-8214-TOR"
                           ],
-                          "file_url": "https://erp.praktyk.ua/storage/kb/cert-krono-2026.pdf",
+                          "file_url": "https://bas.example.ua/storage/kb/cert-krono-2026.pdf",
                           "file_size": 3250000,
                           "expires_at": "2028-12-31",
                           "updated_at": "2026-09-20T09:00:00Z",
@@ -2128,7 +2134,7 @@
                           "category": "Пожежні протоколи",
                           "brand": "Arbiton",
                           "sku_list": [],
-                          "file_url": "https://erp.praktyk.ua/storage/kb/fire-arbiton.pdf",
+                          "file_url": "https://bas.example.ua/storage/kb/fire-arbiton.pdf",
                           "file_size": 1810000,
                           "expires_at": null,
                           "updated_at": "2026-09-18T10:00:00Z",
@@ -3162,15 +3168,21 @@
         ],
         "servers": [
           {
-            "url": "https://b2b.praktyk.ua",
-            "description": "Портал"
+            "url": "https://{portal_host}",
+            "description": "Портал. Адресу повідомляє адміністратор порталу.",
+            "variables": {
+              "portal_host": {
+                "default": "portal.example.ua",
+                "description": "Хост порталу"
+              }
+            }
           }
         ],
         "x-codeSamples": [
           {
             "lang": "curl",
             "label": "curl",
-            "source": "curl -X POST 'https://b2b.praktyk.ua/api/v1/webhooks/bas' \\\n  -H 'Authorization: Bearer <token>' \\\n  -H 'Content-Type: application/json' \\\n  --data '{\n  \"event\": \"stock.changed\",\n  \"event_id\": \"5e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a42\",\n  \"timestamp\": \"2026-09-24T14:31:10Z\",\n  \"payload\": {\n    \"product_guid\": \"3529aa97-7371-4193-8e9d-f6656a6415f3\",\n    \"characteristic_guid\": null,\n    \"stock\": 140,\n    \"stocks\": [\n      {\n        \"warehouse_id\": \"WH-KYIV-01\",\n        \"qty\": 97.5,\n        \"reserved\": 12\n      },\n      {\n        \"warehouse_id\": \"WH-LVIV-01\",\n        \"qty\": 42.5,\n        \"reserved\": 0\n      }\n    ]\n  }\n}'"
+            "source": "curl -X POST 'https://portal.example.ua/api/v1/webhooks/bas' \\\n  -H 'Authorization: Bearer <token>' \\\n  -H 'Content-Type: application/json' \\\n  --data '{\n  \"event\": \"stock.changed\",\n  \"event_id\": \"5e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a42\",\n  \"timestamp\": \"2026-09-24T14:31:10Z\",\n  \"payload\": {\n    \"product_guid\": \"3529aa97-7371-4193-8e9d-f6656a6415f3\",\n    \"characteristic_guid\": null,\n    \"stock\": 140,\n    \"stocks\": [\n      {\n        \"warehouse_id\": \"WH-KYIV-01\",\n        \"qty\": 97.5,\n        \"reserved\": 12\n      },\n      {\n        \"warehouse_id\": \"WH-LVIV-01\",\n        \"qty\": 42.5,\n        \"reserved\": 0\n      }\n    ]\n  }\n}'"
           }
         ]
       }
@@ -3220,7 +3232,7 @@
                     "attachments": [
                       {
                         "file_name": "Invoice-PRK-00842.pdf",
-                        "url": "https://erp.praktyk.ua/storage/invoices/inv-PRK-00842.pdf"
+                        "url": "https://bas.example.ua/storage/invoices/inv-PRK-00842.pdf"
                       }
                     ]
                   }
@@ -3378,15 +3390,21 @@
         ],
         "servers": [
           {
-            "url": "https://b2b.praktyk.ua",
-            "description": "Портал"
+            "url": "https://{portal_host}",
+            "description": "Портал. Адресу повідомляє адміністратор порталу.",
+            "variables": {
+              "portal_host": {
+                "default": "portal.example.ua",
+                "description": "Хост порталу"
+              }
+            }
           }
         ],
         "x-codeSamples": [
           {
             "lang": "curl",
             "label": "curl",
-            "source": "curl -X POST 'https://b2b.praktyk.ua/api/v1/services/notifications/send' \\\n  -H 'Authorization: Bearer <token>' \\\n  -H 'Content-Type: application/json' \\\n  --data '{\n  \"message_id\": \"d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f1\",\n  \"channel\": \"sms\",\n  \"recipient\": \"+380501234567\",\n  \"sender\": \"PRAKTYK\",\n  \"message\": \"Ваше замовлення PRK-2026-0842 готове до видачі на складі Київ-1.\"\n}'"
+            "source": "curl -X POST 'https://portal.example.ua/api/v1/services/notifications/send' \\\n  -H 'Authorization: Bearer <token>' \\\n  -H 'Content-Type: application/json' \\\n  --data '{\n  \"message_id\": \"d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f1\",\n  \"channel\": \"sms\",\n  \"recipient\": \"+380501234567\",\n  \"sender\": \"PRAKTYK\",\n  \"message\": \"Ваше замовлення PRK-2026-0842 готове до видачі на складі Київ-1.\"\n}'"
           }
         ]
       }
@@ -3468,7 +3486,7 @@
                       ],
                       "description_html": "<p>Ламінат 33 класу, фаска 4V.</p>",
                       "images": [
-                        "https://erp.praktyk.ua/storage/products/KRN-8214-TOR/1.jpg"
+                        "https://bas.example.ua/storage/products/KRN-8214-TOR/1.jpg"
                       ],
                       "attributes": [
                         {
@@ -3726,8 +3744,8 @@
                       "status": "ready_for_pickup",
                       "delivery_type": "nova_poshta",
                       "ttn_number": "20450891234567",
-                      "invoice_pdf_url": "https://erp.praktyk.ua/storage/invoices/inv-PRK-00842.pdf",
-                      "waybill_pdf_url": "https://erp.praktyk.ua/storage/waybills/wb-PRK-00842.pdf",
+                      "invoice_pdf_url": "https://bas.example.ua/storage/invoices/inv-PRK-00842.pdf",
+                      "waybill_pdf_url": "https://bas.example.ua/storage/waybills/wb-PRK-00842.pdf",
                       "total_amount": 17759.56,
                       "confirmed_amount": 17759.56,
                       "is_paid": true,
@@ -3915,7 +3933,7 @@
                             "phone": "+380509876543",
                             "email": "melnyk@electrotech.ua"
                           },
-                          "pdf_url": "https://erp.praktyk.ua/storage/contracts/ET-2026-01.pdf"
+                          "pdf_url": "https://bas.example.ua/storage/contracts/ET-2026-01.pdf"
                         }
                       ]
                     }
@@ -4293,7 +4311,7 @@
                           "description": "32, 33 та 34 класи, вологостійкі колекції, товщина 8–12 мм",
                           "category_scope": "Ламінат",
                           "format": "xlsx",
-                          "file_url": "https://erp.praktyk.ua/storage/pricelists/opt1-laminate.xlsx",
+                          "file_url": "https://bas.example.ua/storage/pricelists/opt1-laminate.xlsx",
                           "file_size": 2450120,
                           "updated_at": "2026-09-24T08:00:00Z"
                         }
@@ -4416,9 +4434,9 @@
                       "compensation_amount": 1480,
                       "reject_reason": null,
                       "commission_comment": "Акт дефектації №DF-092 від 24.08.2026.",
-                      "claim_act_url": "https://erp.praktyk.ua/storage/claims/act-РЕК-00124.pdf",
-                      "act_pdf_url": "https://erp.praktyk.ua/storage/claims/return-РЕК-00124.pdf",
-                      "corrective_invoice_url": "https://erp.praktyk.ua/storage/claims/ci-РЕК-00124.pdf"
+                      "claim_act_url": "https://bas.example.ua/storage/claims/act-РЕК-00124.pdf",
+                      "act_pdf_url": "https://bas.example.ua/storage/claims/return-РЕК-00124.pdf",
+                      "corrective_invoice_url": "https://bas.example.ua/storage/claims/ci-РЕК-00124.pdf"
                     }
                   }
                 }
@@ -4540,7 +4558,7 @@
                         "sku_list": [
                           "KRN-8214-TOR"
                         ],
-                        "file_url": "https://erp.praktyk.ua/storage/kb/cert-krono-2026.pdf",
+                        "file_url": "https://bas.example.ua/storage/kb/cert-krono-2026.pdf",
                         "file_size": 3250000,
                         "expires_at": "2028-12-31",
                         "updated_at": "2026-09-20T09:00:00Z",
@@ -4668,7 +4686,7 @@
                           "file_name": "akt.pdf",
                           "mime_type": "application/pdf",
                           "size": 184200,
-                          "file_url": "https://erp.praktyk.ua/storage/acts/akt-2026-08.pdf"
+                          "file_url": "https://bas.example.ua/storage/acts/akt-2026-08.pdf"
                         }
                       ]
                     }

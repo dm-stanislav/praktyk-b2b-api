@@ -203,8 +203,12 @@ servers:
       bas_host:
         default: bas.example.ua
         description: Хост сервера BAS
-  - url: https://b2b.praktyk.ua
-    description: Портал
+  - url: https://{portal_host}
+    description: Портал. Адресу повідомляє адміністратор порталу.
+    variables:
+      portal_host:
+        default: portal.example.ua
+        description: Хост порталу
 tags:
   - name: Службові
     description: Перевірка зʼєднання.
@@ -602,8 +606,8 @@ paths:
                         bas_order_number: ПРК-00842
                         status: in_transit
                         ttn_number: "20450891234567"
-                        invoice_pdf_url: https://erp.praktyk.ua/storage/invoices/inv-PRK-00842.pdf
-                        waybill_pdf_url: https://erp.praktyk.ua/storage/waybills/wb-PRK-00842.pdf
+                        invoice_pdf_url: https://bas.example.ua/storage/invoices/inv-PRK-00842.pdf
+                        waybill_pdf_url: https://bas.example.ua/storage/waybills/wb-PRK-00842.pdf
                         is_paid: true
                         needs_price_approval: false
                         confirmed_amount: 17759.56
@@ -996,7 +1000,7 @@ paths:
                         description: 32, 33 та 34 класи, вологостійкі колекції, товщина 8–12 мм
                         category_scope: Ламінат
                         format: xlsx
-                        file_url: https://erp.praktyk.ua/storage/pricelists/opt1-laminate.xlsx
+                        file_url: https://bas.example.ua/storage/pricelists/opt1-laminate.xlsx
                         file_size: 2450120
                         updated_at: 2026-09-24T08:00:00Z
                       - price_type_guid: null
@@ -1005,7 +1009,7 @@ paths:
                         title: "Прайс: Ламіновані підлоги (РРЦ)"
                         category_scope: Ламінат
                         format: pdf
-                        file_url: https://erp.praktyk.ua/storage/pricelists/rrp-laminate.pdf
+                        file_url: https://bas.example.ua/storage/pricelists/rrp-laminate.pdf
                         file_size: 812300
                         updated_at: 2026-09-24T08:00:00Z
         "401":
@@ -1079,7 +1083,7 @@ paths:
                     opened_packs: 2
                     installed: true
                     installed_qty: 12.5
-                  video_url: https://drive.google.com/file/d/1a2b3c/view
+                  video_url: https://video.example.com/file/d/1a2b3c/view
                   items:
                     - product_guid: 1b2b00d1-a80b-4e9d-8662-9ea2ccfbef6e
                       characteristic_guid: null
@@ -1104,7 +1108,7 @@ paths:
                   summary: Зареєстровано
                   value:
                     bas_claim_number: РЕК-00124
-                    claim_act_url: https://erp.praktyk.ua/storage/claims/act-РЕК-00124.pdf
+                    claim_act_url: https://bas.example.ua/storage/claims/act-РЕК-00124.pdf
         "401":
           description: Немає токена або токен неправильний.
           content:
@@ -1177,7 +1181,7 @@ paths:
                 "installed": true,
                 "installed_qty": 12.5
               },
-              "video_url": "https://drive.google.com/file/d/1a2b3c/view",
+              "video_url": "https://video.example.com/file/d/1a2b3c/view",
               "items": [
                 {
                   "product_guid": "1b2b00d1-a80b-4e9d-8662-9ea2ccfbef6e",
@@ -1322,7 +1326,7 @@ paths:
                         compensation_amount: null
                         reject_reason: null
                         commission_comment: Очікується фото підтвердження від Нової Пошти.
-                        claim_act_url: https://erp.praktyk.ua/storage/claims/act-РЕК-00124.pdf
+                        claim_act_url: https://bas.example.ua/storage/claims/act-РЕК-00124.pdf
                         act_pdf_url: null
                         corrective_invoice_url: null
         "400":
@@ -1675,7 +1679,7 @@ paths:
                         brand: KronoOriginal
                         sku_list:
                           - KRN-8214-TOR
-                        file_url: https://erp.praktyk.ua/storage/kb/cert-krono-2026.pdf
+                        file_url: https://bas.example.ua/storage/kb/cert-krono-2026.pdf
                         file_size: 3250000
                         expires_at: 2028-12-31
                         updated_at: 2026-09-20T09:00:00Z
@@ -1687,7 +1691,7 @@ paths:
                         category: Пожежні протоколи
                         brand: Arbiton
                         sku_list: []
-                        file_url: https://erp.praktyk.ua/storage/kb/fire-arbiton.pdf
+                        file_url: https://bas.example.ua/storage/kb/fire-arbiton.pdf
                         file_size: 1810000
                         expires_at: null
                         updated_at: 2026-09-18T10:00:00Z
@@ -2345,13 +2349,17 @@ paths:
       security:
         - portalToken: []
       servers:
-        - url: https://b2b.praktyk.ua
-          description: Портал
+        - url: https://{portal_host}
+          description: Портал. Адресу повідомляє адміністратор порталу.
+          variables:
+            portal_host:
+              default: portal.example.ua
+              description: Хост порталу
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X POST 'https://b2b.praktyk.ua/api/v1/webhooks/bas' \
+            curl -X POST 'https://portal.example.ua/api/v1/webhooks/bas' \
               -H 'Authorization: Bearer <token>' \
               -H 'Content-Type: application/json' \
               --data '{
@@ -2414,7 +2422,7 @@ paths:
                   message: Доброго дня! Рахунок у вкладенні.
                   attachments:
                     - file_name: Invoice-PRK-00842.pdf
-                      url: https://erp.praktyk.ua/storage/invoices/inv-PRK-00842.pdf
+                      url: https://bas.example.ua/storage/invoices/inv-PRK-00842.pdf
       responses:
         "200":
           description: У черзі (та сама відповідь для повтору `message_id`).
@@ -2502,13 +2510,17 @@ paths:
       security:
         - portalToken: []
       servers:
-        - url: https://b2b.praktyk.ua
-          description: Портал
+        - url: https://{portal_host}
+          description: Портал. Адресу повідомляє адміністратор порталу.
+          variables:
+            portal_host:
+              default: portal.example.ua
+              description: Хост порталу
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X POST 'https://b2b.praktyk.ua/api/v1/services/notifications/send' \
+            curl -X POST 'https://portal.example.ua/api/v1/services/notifications/send' \
               -H 'Authorization: Bearer <token>' \
               -H 'Content-Type: application/json' \
               --data '{
@@ -2583,7 +2595,7 @@ webhooks:
                         reserved: 0
                     description_html: <p>Ламінат 33 класу, фаска 4V.</p>
                     images:
-                      - https://erp.praktyk.ua/storage/products/KRN-8214-TOR/1.jpg
+                      - https://bas.example.ua/storage/products/KRN-8214-TOR/1.jpg
                     attributes:
                       - code: wear_class
                         name: Клас зносостійкості
@@ -2750,8 +2762,8 @@ webhooks:
                     status: ready_for_pickup
                     delivery_type: nova_poshta
                     ttn_number: "20450891234567"
-                    invoice_pdf_url: https://erp.praktyk.ua/storage/invoices/inv-PRK-00842.pdf
-                    waybill_pdf_url: https://erp.praktyk.ua/storage/waybills/wb-PRK-00842.pdf
+                    invoice_pdf_url: https://bas.example.ua/storage/invoices/inv-PRK-00842.pdf
+                    waybill_pdf_url: https://bas.example.ua/storage/waybills/wb-PRK-00842.pdf
                     total_amount: 17759.56
                     confirmed_amount: 17759.56
                     is_paid: true
@@ -2886,7 +2898,7 @@ webhooks:
                           name: Мельник Оксана
                           phone: "+380509876543"
                           email: melnyk@electrotech.ua
-                        pdf_url: https://erp.praktyk.ua/storage/contracts/ET-2026-01.pdf
+                        pdf_url: https://bas.example.ua/storage/contracts/ET-2026-01.pdf
       responses:
         "200":
           description: Результат по кожній події. Надсилайте знову лише `rejected` — виправлені й з новим `event_id`.
@@ -3133,7 +3145,7 @@ webhooks:
                         description: 32, 33 та 34 класи, вологостійкі колекції, товщина 8–12 мм
                         category_scope: Ламінат
                         format: xlsx
-                        file_url: https://erp.praktyk.ua/storage/pricelists/opt1-laminate.xlsx
+                        file_url: https://bas.example.ua/storage/pricelists/opt1-laminate.xlsx
                         file_size: 2450120
                         updated_at: 2026-09-24T08:00:00Z
       responses:
@@ -3214,9 +3226,9 @@ webhooks:
                     compensation_amount: 1480
                     reject_reason: null
                     commission_comment: Акт дефектації №DF-092 від 24.08.2026.
-                    claim_act_url: https://erp.praktyk.ua/storage/claims/act-РЕК-00124.pdf
-                    act_pdf_url: https://erp.praktyk.ua/storage/claims/return-РЕК-00124.pdf
-                    corrective_invoice_url: https://erp.praktyk.ua/storage/claims/ci-РЕК-00124.pdf
+                    claim_act_url: https://bas.example.ua/storage/claims/act-РЕК-00124.pdf
+                    act_pdf_url: https://bas.example.ua/storage/claims/return-РЕК-00124.pdf
+                    corrective_invoice_url: https://bas.example.ua/storage/claims/ci-РЕК-00124.pdf
       responses:
         "200":
           description: Результат по кожній події. Надсилайте знову лише `rejected` — виправлені й з новим `event_id`.
@@ -3297,7 +3309,7 @@ webhooks:
                       brand: KronoOriginal
                       sku_list:
                         - KRN-8214-TOR
-                      file_url: https://erp.praktyk.ua/storage/kb/cert-krono-2026.pdf
+                      file_url: https://bas.example.ua/storage/kb/cert-krono-2026.pdf
                       file_size: 3250000
                       expires_at: 2028-12-31
                       updated_at: 2026-09-20T09:00:00Z
@@ -3381,7 +3393,7 @@ webhooks:
                       - file_name: akt.pdf
                         mime_type: application/pdf
                         size: 184200
-                        file_url: https://erp.praktyk.ua/storage/acts/akt-2026-08.pdf
+                        file_url: https://bas.example.ua/storage/acts/akt-2026-08.pdf
               Акт не сформовано:
                 summary: Акт не сформовано
                 value:
