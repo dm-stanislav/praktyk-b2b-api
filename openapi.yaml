@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Praktyk B2B — API інтеграції з BAS
-  version: "0.17"
+  version: "0.19"
   description: |-
     # Огляд
 
@@ -86,7 +86,7 @@ info:
     | 02:00                              | `GET /catalog/full-export` — усі сторінки                                                                                                 |
     | 02:30 і після сигналу `price.sync` | `GET /prices` — по кожному виду цін                                                                                                       |
     | 03:30                              | `GET /knowledge-base` — усі сторінки                                                                                                      |
-    | 04:00                              | довідники доставки: `/np/*`, `/delivery/*`, `/own-delivery/cities`                                                                        |
+    | 04:00                              | `GET /own-delivery/cities` — населені пункти власної доставки                                                                             |
     | 04:30                              | `GET /claims/form-config`                                                                                                                 |
     | 08:30                              | `GET /pricelists/daily-export`                                                                                                            |
     | кожні 30 хв                        | `GET /orders/status-sync`; `GET /balances` — партнери, активні за добу                                                                    |
@@ -1733,372 +1733,12 @@ paths:
           source: |-
             curl -X GET 'https://bas.example.ua/api/v1/knowledge-base?limit=500' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/np/cities:
-    get:
-      tags:
-        - Довідники доставки
-      summary: "Нова Пошта: населені пункти"
-      description: "Населені пункти Нової Пошти (≈ 30 тис.). 1С синхронізує довідник з перевізником сама; портал забирає результат щоночі о 04:00. Сторінки курсором, `updated_since` — для змін. Записи не видаляються: закриті приходять з `is_active: false`."
-      parameters:
-        - schema:
-            type: string
-            minLength: 1
-            description: Значення `next_cursor` з попередньої сторінки. Без нього — перша сторінка.
-          required: false
-          description: Значення `next_cursor` з попередньої сторінки. Без нього — перша сторінка.
-          name: cursor
-          in: query
-        - schema:
-            type: integer
-            minimum: 1
-            maximum: 1000
-            description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
-          required: false
-          description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
-          name: limit
-          in: query
-          example: 500
-        - schema:
-            type: string
-            format: date-time
-            description: Лише записи, змінені з цього моменту (UTC). Без нього — повний перелік.
-          required: false
-          description: Лише записи, змінені з цього моменту (UTC). Без нього — повний перелік.
-          name: updated_since
-          in: query
-          example: 2026-11-01T00:00:00Z
-      responses:
-        "200":
-          description: Одна сторінка.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasCarrierCitiesPage"
-              examples:
-                Сторінка:
-                  summary: Сторінка
-                  value:
-                    items:
-                      - ref: 8d5a980d-391c-11dd-90d9-001a92567626
-                        city_id: "4"
-                        name: Київ
-                        region: Київська обл.
-                        settlement_type: місто
-                        site_key: 8d5a980d-391c-11dd-90d9-001a92567626
-                        is_active: true
-                        updated_at: 2026-09-29T02:10:00Z
-                    next_cursor: null
-        "400":
-          description: Некоректні параметри запиту. Не повторюється.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-        "401":
-          description: Немає токена або токен неправильний.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-        "500":
-          description: Тимчасова помилка — портал повторить запит пізніше (1 хв, 5 хв, 30 хв, 2 год, 6 год).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-      operationId: getNpCities
-      security:
-        - basToken: []
-      servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
-          variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
-      x-codeSamples:
-        - lang: curl
-          label: curl
-          source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/np/cities?limit=500' \
-              -H 'Authorization: Bearer <token>'
-  /api/v1/np/warehouses:
-    get:
-      tags:
-        - Довідники доставки
-      summary: "Нова Пошта: відділення і поштомати"
-      description: "Відділення й поштомати Нової Пошти. 1С синхронізує довідник з перевізником сама; портал забирає результат щоночі о 04:00. Сторінки курсором, `updated_since` — для змін. Записи не видаляються: закриті приходять з `is_active: false`."
-      parameters:
-        - schema:
-            type: string
-            minLength: 1
-            description: Значення `next_cursor` з попередньої сторінки. Без нього — перша сторінка.
-          required: false
-          description: Значення `next_cursor` з попередньої сторінки. Без нього — перша сторінка.
-          name: cursor
-          in: query
-        - schema:
-            type: integer
-            minimum: 1
-            maximum: 1000
-            description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
-          required: false
-          description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
-          name: limit
-          in: query
-          example: 500
-        - schema:
-            type: string
-            format: date-time
-            description: Лише записи, змінені з цього моменту (UTC). Без нього — повний перелік.
-          required: false
-          description: Лише записи, змінені з цього моменту (UTC). Без нього — повний перелік.
-          name: updated_since
-          in: query
-          example: 2026-11-01T00:00:00Z
-      responses:
-        "200":
-          description: Одна сторінка.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasCarrierWarehousesPage"
-              examples:
-                Сторінка:
-                  summary: Сторінка
-                  value:
-                    items:
-                      - ref: 1ec09d88-e1c2-11e3-8c4a-0050568002cf
-                        city_ref: 8d5a980d-391c-11dd-90d9-001a92567626
-                        branch_id: "1"
-                        number: "1"
-                        name: "Відділення №1: вул. Пирогівський шлях, 135"
-                        address: вул. Пирогівський шлях, 135
-                        type: branch
-                        site_key: "1"
-                        is_active: true
-                        updated_at: 2026-09-29T02:10:00Z
-                    next_cursor: null
-        "400":
-          description: Некоректні параметри запиту. Не повторюється.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-        "401":
-          description: Немає токена або токен неправильний.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-        "500":
-          description: Тимчасова помилка — портал повторить запит пізніше (1 хв, 5 хв, 30 хв, 2 год, 6 год).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-      operationId: getNpWarehouses
-      security:
-        - basToken: []
-      servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
-          variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
-      x-codeSamples:
-        - lang: curl
-          label: curl
-          source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/np/warehouses?limit=500' \
-              -H 'Authorization: Bearer <token>'
-  /api/v1/delivery/cities:
-    get:
-      tags:
-        - Довідники доставки
-      summary: "Delivery: населені пункти"
-      description: "Населені пункти Delivery. 1С синхронізує довідник з перевізником сама; портал забирає результат щоночі о 04:00. Сторінки курсором, `updated_since` — для змін. Записи не видаляються: закриті приходять з `is_active: false`."
-      parameters:
-        - schema:
-            type: string
-            minLength: 1
-            description: Значення `next_cursor` з попередньої сторінки. Без нього — перша сторінка.
-          required: false
-          description: Значення `next_cursor` з попередньої сторінки. Без нього — перша сторінка.
-          name: cursor
-          in: query
-        - schema:
-            type: integer
-            minimum: 1
-            maximum: 1000
-            description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
-          required: false
-          description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
-          name: limit
-          in: query
-          example: 500
-        - schema:
-            type: string
-            format: date-time
-            description: Лише записи, змінені з цього моменту (UTC). Без нього — повний перелік.
-          required: false
-          description: Лише записи, змінені з цього моменту (UTC). Без нього — повний перелік.
-          name: updated_since
-          in: query
-          example: 2026-11-01T00:00:00Z
-      responses:
-        "200":
-          description: Одна сторінка.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasCarrierCitiesPage"
-              examples:
-                Сторінка (формат; значення — Нової Пошти):
-                  summary: Сторінка (формат; значення — Нової Пошти)
-                  value:
-                    items:
-                      - ref: 8d5a980d-391c-11dd-90d9-001a92567626
-                        city_id: "4"
-                        name: Київ
-                        region: Київська обл.
-                        settlement_type: місто
-                        site_key: 8d5a980d-391c-11dd-90d9-001a92567626
-                        is_active: true
-                        updated_at: 2026-09-29T02:10:00Z
-                    next_cursor: null
-        "400":
-          description: Некоректні параметри запиту. Не повторюється.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-        "401":
-          description: Немає токена або токен неправильний.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-        "500":
-          description: Тимчасова помилка — портал повторить запит пізніше (1 хв, 5 хв, 30 хв, 2 год, 6 год).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-      operationId: getDeliveryCities
-      security:
-        - basToken: []
-      servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
-          variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
-      x-codeSamples:
-        - lang: curl
-          label: curl
-          source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/delivery/cities?limit=500' \
-              -H 'Authorization: Bearer <token>'
-  /api/v1/delivery/warehouses:
-    get:
-      tags:
-        - Довідники доставки
-      summary: "Delivery: склади"
-      description: "Склади Delivery. 1С синхронізує довідник з перевізником сама; портал забирає результат щоночі о 04:00. Сторінки курсором, `updated_since` — для змін. Записи не видаляються: закриті приходять з `is_active: false`."
-      parameters:
-        - schema:
-            type: string
-            minLength: 1
-            description: Значення `next_cursor` з попередньої сторінки. Без нього — перша сторінка.
-          required: false
-          description: Значення `next_cursor` з попередньої сторінки. Без нього — перша сторінка.
-          name: cursor
-          in: query
-        - schema:
-            type: integer
-            minimum: 1
-            maximum: 1000
-            description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
-          required: false
-          description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
-          name: limit
-          in: query
-          example: 500
-        - schema:
-            type: string
-            format: date-time
-            description: Лише записи, змінені з цього моменту (UTC). Без нього — повний перелік.
-          required: false
-          description: Лише записи, змінені з цього моменту (UTC). Без нього — повний перелік.
-          name: updated_since
-          in: query
-          example: 2026-11-01T00:00:00Z
-      responses:
-        "200":
-          description: Одна сторінка.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasCarrierWarehousesPage"
-              examples:
-                Сторінка (формат; значення — Нової Пошти):
-                  summary: Сторінка (формат; значення — Нової Пошти)
-                  value:
-                    items:
-                      - ref: 1ec09d88-e1c2-11e3-8c4a-0050568002cf
-                        city_ref: 8d5a980d-391c-11dd-90d9-001a92567626
-                        branch_id: "1"
-                        number: "1"
-                        name: "Відділення №1: вул. Пирогівський шлях, 135"
-                        address: вул. Пирогівський шлях, 135
-                        type: branch
-                        site_key: "1"
-                        is_active: true
-                        updated_at: 2026-09-29T02:10:00Z
-                    next_cursor: null
-        "400":
-          description: Некоректні параметри запиту. Не повторюється.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-        "401":
-          description: Немає токена або токен неправильний.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-        "500":
-          description: Тимчасова помилка — портал повторить запит пізніше (1 хв, 5 хв, 30 хв, 2 год, 6 год).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BasError"
-      operationId: getDeliveryWarehouses
-      security:
-        - basToken: []
-      servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
-          variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
-      x-codeSamples:
-        - lang: curl
-          label: curl
-          source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/delivery/warehouses?limit=500' \
-              -H 'Authorization: Bearer <token>'
   /api/v1/own-delivery/cities:
     get:
       tags:
         - Довідники доставки
       summary: "Власна доставка: населені пункти"
-      description: "Населені пункти, куди возить власний транспорт Практика (шість західних областей; пункти поза ними портал пропускає). 1С синхронізує довідник з перевізником сама; портал забирає результат щоночі о 04:00. Сторінки курсором, `updated_since` — для змін. Записи не видаляються: закриті приходять з `is_active: false`."
+      description: "Населені пункти, куди возить власний транспорт Практика (шість західних областей; пункти поза ними портал пропускає). Портал забирає список щоночі о 04:00. Сторінки курсором, `updated_since` — для змін. Записи не видаляються: ті, куди більше не возять, приходять з `is_active: false`. Міста й відділення Нової Пошти та Delivery портал бере з API перевізників сам — від BAS їх не потрібно."
       parameters:
         - schema:
             type: string
@@ -2133,18 +1773,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BasCarrierCitiesPage"
+                $ref: "#/components/schemas/BasOwnDeliveryCitiesPage"
               examples:
-                Сторінка (формат; значення — Нової Пошти):
-                  summary: Сторінка (формат; значення — Нової Пошти)
+                Сторінка:
+                  summary: Сторінка
                   value:
                     items:
-                      - ref: 8d5a980d-391c-11dd-90d9-001a92567626
-                        city_id: "4"
-                        name: Київ
-                        region: Київська обл.
+                      - ref: f1c4a7e2-6b0d-4c55-9f1a-2d7e8b3c4a01
+                        name: Стрий
+                        region: Львівська обл.
                         settlement_type: місто
-                        site_key: 8d5a980d-391c-11dd-90d9-001a92567626
                         is_active: true
                         updated_at: 2026-09-29T02:10:00Z
                     next_cursor: null
@@ -3478,151 +3116,6 @@ components:
       required:
         - error_code
         - message
-    BasCarrierCitiesPage:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            type: object
-            properties:
-              ref:
-                type: string
-                minLength: 1
-                maxLength: 100
-                description: Ідентифікатор населеного пункту в перевізника (`Ref` Нової Пошти, id Delivery). Портал повертає його в замовленні без змін.
-              city_id:
-                type:
-                  - string
-                  - "null"
-                minLength: 1
-                maxLength: 100
-                description: Числовий id перевізника (`CityID` Нової Пошти — не id 1С), якщо перевізник його має; інакше `null`.
-              name:
-                type: string
-                minLength: 1
-                description: Назва населеного пункту українською.
-              region:
-                type:
-                  - string
-                  - "null"
-                minLength: 1
-                description: Область у будь-якому написанні («Львівська обл.»); `null` — невідомо.
-              settlement_type:
-                type:
-                  - string
-                  - "null"
-                minLength: 1
-                description: "Тип населеного пункту за перевізником: місто, смт, село, селище…"
-              site_key:
-                type:
-                  - string
-                  - "null"
-                minLength: 1
-                description: Ключ населеного пункту на сайті перевізника, довідково.
-              is_active:
-                type: boolean
-                description: "Записи ніколи не видаляються: закритий пункт приходить з `false` і зникає з вибору."
-              updated_at:
-                type: string
-                format: date-time
-                description: Час останньої зміни запису (UTC).
-            required:
-              - ref
-              - city_id
-              - name
-              - region
-              - settlement_type
-              - site_key
-              - is_active
-              - updated_at
-            description: Населений пункт довідника перевізника.
-          description: Записи сторінки.
-        next_cursor:
-          type:
-            - string
-            - "null"
-          minLength: 1
-          description: Курсор наступної сторінки — непрозорий рядок, портал передає його назад як є. `null` — остання сторінка.
-      required:
-        - items
-        - next_cursor
-    BasCarrierWarehousesPage:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            type: object
-            properties:
-              ref:
-                type: string
-                minLength: 1
-                maxLength: 100
-                description: Ідентифікатор відділення в перевізника. Портал повертає його в замовленні без змін.
-              city_ref:
-                type: string
-                minLength: 1
-                maxLength: 100
-                description: "`ref` населеного пункту з довідника міст цього перевізника."
-              branch_id:
-                type:
-                  - string
-                  - "null"
-                minLength: 1
-                maxLength: 100
-                description: Числовий id відділення перевізника (не id 1С), якщо є; потрапляє в замовлення як `np_branch_id`.
-              number:
-                type: string
-                description: Номер відділення, як його бачить клієнт («12»); може бути порожнім.
-              name:
-                type: string
-                minLength: 1
-                description: Назва відділення.
-              address:
-                type: string
-                description: Адреса відділення; може бути порожньою.
-              type:
-                type: string
-                enum:
-                  - branch
-                  - postomat
-                description: "`branch` — відділення, `postomat` — поштомат."
-              site_key:
-                type:
-                  - string
-                  - "null"
-                minLength: 1
-                description: Ключ відділення на сайті перевізника, довідково.
-              is_active:
-                type: boolean
-                description: "Записи ніколи не видаляються: закрите відділення приходить з `false`."
-              updated_at:
-                type: string
-                format: date-time
-                description: Час останньої зміни запису (UTC).
-            required:
-              - ref
-              - city_ref
-              - branch_id
-              - number
-              - name
-              - address
-              - type
-              - site_key
-              - is_active
-              - updated_at
-            description: Відділення або поштомат перевізника.
-          description: Записи сторінки.
-        next_cursor:
-          type:
-            - string
-            - "null"
-          minLength: 1
-          description: Курсор наступної сторінки — непрозорий рядок, портал передає його назад як є. `null` — остання сторінка.
-      required:
-        - items
-        - next_cursor
     BasHealthResponse:
       type: object
       properties:
@@ -3676,25 +3169,25 @@ components:
                 - string
                 - "null"
               minLength: 1
-              description: "Нова Пошта: `ref` міста з `GET /api/v1/np/cities`. Обовʼязковий для `nova_poshta`."
+              description: "Нова Пошта: `Ref` міста з API Нової Пошти 2.0 (`Address.getCities`). Обовʼязковий для `nova_poshta`."
             np_branch_ref:
               type:
                 - string
                 - "null"
               minLength: 1
-              description: "Нова Пошта: `ref` відділення/поштомату з `GET /api/v1/np/warehouses`. Обовʼязковий для `nova_poshta`."
+              description: "Нова Пошта: `Ref` відділення/поштомату з API Нової Пошти 2.0 (`Address.getWarehouses`). Обовʼязковий для `nova_poshta`."
             np_city_id:
               type:
                 - string
                 - "null"
               minLength: 1
-              description: "Нова Пошта: `city_id` міста з довідника, якщо він там є."
+              description: "Нова Пошта: числовий `CityID` міста з API Нової Пошти 2.0, якщо є."
             np_branch_id:
               type:
                 - string
                 - "null"
               minLength: 1
-              description: "Нова Пошта: `branch_id` відділення з довідника, якщо він там є."
+              description: "Нова Пошта: числовий id відділення; зараз завжди `null` (класичний API його не дає)."
             scheme:
               type:
                 - string
@@ -3709,13 +3202,13 @@ components:
                 - string
                 - "null"
               minLength: 1
-              description: "Delivery: `ref` міста з `GET /api/v1/delivery/cities`."
+              description: "Delivery: `id` міста з API Delivery Auto v4 (`GetAreasList`)."
             delivery_branch_ref:
               type:
                 - string
                 - "null"
               minLength: 1
-              description: "Delivery: `ref` складу з `GET /api/v1/delivery/warehouses` (лише Склад-Склад)."
+              description: "Delivery: `id` складу з API Delivery Auto v4 (`GetWarehousesListByCity`), лише Склад-Склад."
             address:
               type:
                 - string
@@ -4158,16 +3651,20 @@ components:
                 minLength: 1
                 description: Бренд; фільтр каталогу.
               category_id:
-                type: string
+                type:
+                  - string
+                  - "null"
                 minLength: 1
                 maxLength: 100
-                description: Категорія — запис довідника `categories`.
+                description: Категорія — запис довідника `categories`; `null` — без категорії (товар є в пошуку, але не в дереві каталогу).
               unit_guid:
                 type: string
                 format: uuid
                 description: Базова одиниця — запис довідника `units`. У ній рахуються ціни, залишки й кількості замовлення.
               package:
-                type: object
+                type:
+                  - object
+                  - "null"
                 properties:
                   unit_guid:
                     type: string
@@ -4180,7 +3677,7 @@ components:
                 required:
                   - unit_guid
                   - ratio
-                description: Упаковка товару (одна на товар).
+                description: Упаковка товару; `null` — без упаковки, продається в базових одиницях.
               weight_kg:
                 type:
                   - number
@@ -5278,6 +4775,60 @@ components:
       required:
         - items
         - next_cursor
+    BasOwnDeliveryCitiesPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              ref:
+                type: string
+                minLength: 1
+                maxLength: 100
+                description: Ідентифікатор населеного пункту в BAS.
+              name:
+                type: string
+                minLength: 1
+                description: Назва населеного пункту українською.
+              region:
+                type:
+                  - string
+                  - "null"
+                minLength: 1
+                description: Область у будь-якому написанні («Львівська обл.»); `null` — невідомо.
+              settlement_type:
+                type:
+                  - string
+                  - "null"
+                minLength: 1
+                description: "Тип населеного пункту: місто, смт, село, селище…"
+              is_active:
+                type: boolean
+                description: "Записи ніколи не видаляються: пункт, куди більше не возять, приходить з `false` і зникає з вибору."
+              updated_at:
+                type: string
+                format: date-time
+                description: Час останньої зміни запису (UTC).
+            required:
+              - ref
+              - name
+              - region
+              - settlement_type
+              - is_active
+              - updated_at
+            description: Населений пункт, куди возить власний транспорт Практика.
+          description: Записи сторінки.
+        next_cursor:
+          type:
+            - string
+            - "null"
+          minLength: 1
+          description: Курсор наступної сторінки — непрозорий рядок, портал передає його назад як є. `null` — остання сторінка.
+      required:
+        - items
+        - next_cursor
     ProductSyncEvent:
       type: object
       properties:
@@ -5331,16 +4882,20 @@ components:
               minLength: 1
               description: Бренд; фільтр каталогу.
             category_id:
-              type: string
+              type:
+                - string
+                - "null"
               minLength: 1
               maxLength: 100
-              description: Категорія — запис довідника `categories`.
+              description: Категорія — запис довідника `categories`; `null` — без категорії (товар є в пошуку, але не в дереві каталогу).
             unit_guid:
               type: string
               format: uuid
               description: Базова одиниця — запис довідника `units`. У ній рахуються ціни, залишки й кількості замовлення.
             package:
-              type: object
+              type:
+                - object
+                - "null"
               properties:
                 unit_guid:
                   type: string
@@ -5353,7 +4908,7 @@ components:
               required:
                 - unit_guid
                 - ratio
-              description: Упаковка товару (одна на товар).
+              description: Упаковка товару; `null` — без упаковки, продається в базових одиницях.
             weight_kg:
               type:
                 - number
@@ -5848,9 +5403,11 @@ components:
                   minimum: 0
                   description: Кредитний ліміт партнера, грн.
                 credit_days:
-                  type: integer
+                  type:
+                    - integer
+                    - "null"
                   minimum: 0
-                  description: Відтермінування платежу, днів.
+                  description: Відтермінування платежу, днів; `null` — без відтермінування.
                 accounts:
                   type: array
                   items:
@@ -5894,9 +5451,11 @@ components:
                   minLength: 1
                   description: "Повна назва з типом: «ТОВ „Будмайстер“», «ФОП Іваненко І. І.»."
                 tax_id:
-                  type: string
+                  type:
+                    - string
+                    - "null"
                   pattern: ^\d{8}(\d{2})?$
-                  description: ЄДРПОУ (8 цифр) або РНОКПП (10 цифр).
+                  description: ЄДРПОУ (8 цифр) або РНОКПП (10 цифр); `null` — немає (не порожній рядок).
                 vat_number:
                   type:
                     - string
@@ -5904,19 +5463,27 @@ components:
                   minLength: 1
                   description: ІПН платника ПДВ.
                 tax_system:
-                  type: string
+                  type:
+                    - string
+                    - "null"
                   pattern: ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
                   description: "Система оподаткування, код у snake_case: `vat_20`, `single_tax`."
                 iban:
-                  type: string
+                  type:
+                    - string
+                    - "null"
                   pattern: ^UA\d{27}$
                   description: Рахунок контрагента (IBAN, `UA` + 27 цифр).
                 bank_name:
-                  type: string
+                  type:
+                    - string
+                    - "null"
                   minLength: 1
                   description: Банк контрагента.
                 legal_address:
-                  type: string
+                  type:
+                    - string
+                    - "null"
                   minLength: 1
                   description: Юридична адреса.
                 is_active:
@@ -5951,9 +5518,11 @@ components:
                       - general_contracting
                     description: "Тип договору: `main` — основний; `project` — проєктний; `subdealer` — субдилерський; `general_contracting` — генпідряд."
                   valid_from:
-                    type: string
+                    type:
+                      - string
+                      - "null"
                     format: date
-                    description: Діє з (дата).
+                    description: Діє з (дата); `null` — дата початку не вказана.
                   valid_to:
                     type:
                       - string
