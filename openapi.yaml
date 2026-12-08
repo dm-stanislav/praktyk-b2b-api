@@ -31,6 +31,16 @@ info:
     Додатково портал може приймати запити лише з дозволених IP-адрес BAS (`403`, якщо адреса не в
     списку).
 
+    # Адреси
+
+    - **Портал → BAS.** BAS повідомляє адміністратору порталу **базову адресу** свого HTTP-сервісу —
+      повну, разом зі шляхом, наприклад `https://bas.example.ua/hs/B2B` або
+      `https://bas.example.ua/api/v1`. Портал додає до неї лише шлях ендпоінта з цієї специфікації:
+      `GET {базова адреса}/health`, `POST {базова адреса}/orders` тощо. Шлях сервісу обирає BAS; щоб
+      його змінити, достатньо повідомити нову базову адресу.
+    - **BAS → портал.** Ендпоінти порталу — під `/api/v1`: `POST /api/v1/webhooks/bas`,
+      `POST /api/v1/services/notifications/send`.
+
     # Формати даних
 
     - **JSON, UTF-8.** Ключі — `snake_case`. Значення переліків — малими літерами в `snake_case`
@@ -53,7 +63,7 @@ info:
       для API; з інших хостів — без авторизації і лише з дозволеного списку. Файли від порталу до BAS
       (фото рекламацій) — у Base64.
     - **Розмір запиту** — до 20 МБ в обидва боки; для шлюзу сповіщень — до 1 МБ.
-    - **Сумісність.** Усе під `/api/v1`; у межах v1 зміни лише додають поля. Портал пропускає невідомі
+    - **Сумісність.** У межах версії API зміни лише додають поля. Портал пропускає невідомі
       йому поля, BAS має робити так само.
 
     # Ідемпотентність
@@ -62,15 +72,15 @@ info:
     повертає ту саму відповідь, що й перший раз. Мережа ненадійна, тож портал повторює запити, а BAS —
     події; ключі роблять ці повтори безпечними.
 
-    | Запит                                                    | Ключ                    | Повтор                                        |
-    | -------------------------------------------------------- | ----------------------- | --------------------------------------------- |
-    | `POST /api/v1/orders`                                    | `portal_order_uuid`     | `200` з уже створеним документом              |
-    | `POST /api/v1/orders/{portal_order_uuid}/price-approval` | замовлення + `decision` | `200` з тим самим рішенням                    |
-    | `POST /api/v1/claims`                                    | `claim_uuid`            | `200` з тією самою рекламацією                |
-    | `POST /api/v1/claims/{claim_uuid}/attachments`           | `attachment_id`         | `200`, файл не зберігається вдруге            |
-    | `POST /api/v1/settlements/reconciliation-act`            | `request_id`            | `202`, другий акт не формується               |
-    | `POST /api/v1/webhooks/bas` (кожна подія)                | `event_id`              | подія приймається, але не обробляється вдруге |
-    | `POST /api/v1/services/notifications/send`               | `message_id`            | `200`, повідомлення не надсилається вдруге    |
+    | Запит                                             | Ключ                    | Повтор                                        |
+    | ------------------------------------------------- | ----------------------- | --------------------------------------------- |
+    | `POST /orders`                                    | `portal_order_uuid`     | `200` з уже створеним документом              |
+    | `POST /orders/{portal_order_uuid}/price-approval` | замовлення + `decision` | `200` з тим самим рішенням                    |
+    | `POST /claims`                                    | `claim_uuid`            | `200` з тією самою рекламацією                |
+    | `POST /claims/{claim_uuid}/attachments`           | `attachment_id`         | `200`, файл не зберігається вдруге            |
+    | `POST /settlements/reconciliation-act`            | `request_id`            | `202`, другий акт не формується               |
+    | `POST /api/v1/webhooks/bas` (кожна подія)         | `event_id`              | подія приймається, але не обробляється вдруге |
+    | `POST /api/v1/services/notifications/send`        | `message_id`            | `200`, повідомлення не надсилається вдруге    |
 
     # Як портал викликає BAS
 
@@ -171,38 +181,38 @@ info:
 
     **Замовлення.**
 
-    1. Клієнт оформлює замовлення → портал надсилає `POST /api/v1/orders`.
+    1. Клієнт оформлює замовлення → портал надсилає `POST /orders`.
     2. BAS резервує: `200` з `confirmed` чи `partially_confirmed` і номером `bas_order_number`; або
        `404`/`422` з відмовою.
     3. Якщо ціни в BAS інші — BAS реєструє замовлення з `needs_price_approval: true` (в `order.sync`);
        клієнт підтверджує або скасовує → портал надсилає
-       `POST /api/v1/orders/{portal_order_uuid}/price-approval` → BAS надсилає `order.sync` з
+       `POST /orders/{portal_order_uuid}/price-approval` → BAS надсилає `order.sync` з
        `needs_price_approval: false`.
     4. Кожна подальша зміна в 1С (статус, рядки, суми, рахунок, накладна, ТТН, оплата) → `order.sync`;
        після відвантаження чи оплати → `balance.sync`.
 
     **Рекламація.**
 
-    1. `POST /api/v1/claims` з переліком файлів → `200` з `bas_claim_number`.
-    2. Для кожного файлу з переліку → `POST /api/v1/claims/{claim_uuid}/attachments`.
+    1. `POST /claims` з переліком файлів → `200` з `bas_claim_number`.
+    2. Для кожного файлу з переліку → `POST /claims/{claim_uuid}/attachments`.
     3. Рішення комісії, акти, коригувальна накладна → `claim.sync`.
 
     **Акт звірки.**
 
-    1. `POST /api/v1/settlements/reconciliation-act` → BAS одразу відповідає `202`.
+    1. `POST /settlements/reconciliation-act` → BAS одразу відповідає `202`.
     2. Коли акт готовий → подія `report.ready` з тим самим `request_id` (`ready` з файлами або
        `failed` з причиною).
 
     **Ціни.** Зміна одного товару — `product.sync`. Масова зміна виду цін — `price.sync`: самі рядки
     (≤ 1000 у події) або сигнал `updated_since`, після якого портал забирає зміни через
-    `GET /api/v1/prices`. Щоночі — повна звірка.
+    `GET /prices`. Щоночі — повна звірка.
 servers:
-  - url: https://{bas_host}
-    description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+  - url: "{bas_base_url}"
+    description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
     variables:
-      bas_host:
-        default: bas.example.ua
-        description: Хост сервера BAS
+      bas_base_url:
+        default: https://bas.example.ua/hs/B2B
+        description: Базова адреса HTTP-сервісу BAS
   - url: https://{portal_host}
     description: Портал. Адресу повідомляє адміністратор порталу.
     variables:
@@ -246,7 +256,7 @@ x-tagGroups:
       - Події вебхука
       - Сповіщення
 paths:
-  /api/v1/health:
+  /health:
     get:
       tags:
         - Службові
@@ -280,19 +290,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/health' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/health' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/orders:
+  /orders:
     post:
       tags:
         - Замовлення
@@ -436,17 +446,17 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X POST 'https://bas.example.ua/api/v1/orders' \
+            curl -X POST 'https://bas.example.ua/hs/B2B/orders' \
               -H 'Authorization: Bearer <token>' \
               -H 'Content-Type: application/json' \
               --data '{
@@ -492,7 +502,7 @@ paths:
               ],
               "total_amount": 31525.56
             }'
-  /api/v1/orders/{portal_order_uuid}/price-approval:
+  /orders/{portal_order_uuid}/price-approval:
     post:
       tags:
         - Замовлення
@@ -560,23 +570,23 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X POST 'https://bas.example.ua/api/v1/orders/f47ac10b-58cc-4372-a567-0e02b2c3d479/price-approval' \
+            curl -X POST 'https://bas.example.ua/hs/B2B/orders/f47ac10b-58cc-4372-a567-0e02b2c3d479/price-approval' \
               -H 'Authorization: Bearer <token>' \
               -H 'Content-Type: application/json' \
               --data '{
               "decision": "approve"
             }'
-  /api/v1/orders/status-sync:
+  /orders/status-sync:
     get:
       tags:
         - Замовлення
@@ -642,19 +652,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/orders/status-sync?uuids=f47ac10b-58cc-4372-a567-0e02b2c3d479,9f81d4fa-7dec-11d0-a765-00a0c91e6bf6' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/orders/status-sync?uuids=f47ac10b-58cc-4372-a567-0e02b2c3d479,9f81d4fa-7dec-11d0-a765-00a0c91e6bf6' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/catalog/full-export:
+  /catalog/full-export:
     get:
       tags:
         - Каталог і ціни
@@ -799,19 +809,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/catalog/full-export?limit=500' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/catalog/full-export?limit=500' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/prices:
+  /prices:
     get:
       tags:
         - Каталог і ціни
@@ -897,19 +907,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/prices?limit=500&price_type_guid=0e8a3b52-6c1d-4f0a-8e2b-9d7c6b5a4f31' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/prices?limit=500&price_type_guid=0e8a3b52-6c1d-4f0a-8e2b-9d7c6b5a4f31' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/balances:
+  /balances:
     get:
       tags:
         - Фінанси
@@ -963,19 +973,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/balances?partner_guids=3f2b8c1e-5a4d-4e7f-9b1a-2c3d4e5f6a70' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/balances?partner_guids=3f2b8c1e-5a4d-4e7f-9b1a-2c3d4e5f6a70' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/pricelists/daily-export:
+  /pricelists/daily-export:
     get:
       tags:
         - Прайс-листи і база знань
@@ -1028,19 +1038,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/pricelists/daily-export' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/pricelists/daily-export' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/claims:
+  /claims:
     post:
       tags:
         - Рекламації
@@ -1048,9 +1058,9 @@ paths:
       description: |-
         **Ідемпотентно за `claim_uuid`:** повтор повертає `200` з тією самою рекламацією.
 
-        Рекламація містить лише **перелік** файлів (`attachments`); кожен файл портал надсилає окремо на `POST /api/v1/claims/{claim_uuid}/attachments` після успішної реєстрації. Обмеження: ≤ 5 МБ на файл, ≤ 12 МБ на рекламацію.
+        Рекламація містить лише **перелік** файлів (`attachments`); кожен файл портал надсилає окремо на `POST /claims/{claim_uuid}/attachments` після успішної реєстрації. Обмеження: ≤ 5 МБ на файл, ≤ 12 МБ на рекламацію.
 
-        `reason` — `code` з `GET /api/v1/claims/form-config`. Поля `end_client.*`, `defect.*` і `comment` можуть бути `null` — форма їх не запитувала або клієнт не заповнив.
+        `reason` — `code` з `GET /claims/form-config`. Поля `end_client.*`, `defect.*` і `comment` можуть бути `null` — форма їх не запитувала або клієнт не заповнив.
       requestBody:
         required: true
         content:
@@ -1143,17 +1153,17 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X POST 'https://bas.example.ua/api/v1/claims' \
+            curl -X POST 'https://bas.example.ua/hs/B2B/claims' \
               -H 'Authorization: Bearer <token>' \
               -H 'Content-Type: application/json' \
               --data '{
@@ -1201,7 +1211,7 @@ paths:
                 }
               ]
             }'
-  /api/v1/claims/{claim_uuid}/attachments:
+  /claims/{claim_uuid}/attachments:
     post:
       tags:
         - Рекламації
@@ -1273,17 +1283,17 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X POST 'https://bas.example.ua/api/v1/claims/c9a1e8f2-4b3d-4e5f-8a6b-7c8d9e0f1a2b/attachments' \
+            curl -X POST 'https://bas.example.ua/hs/B2B/claims/c9a1e8f2-4b3d-4e5f-8a6b-7c8d9e0f1a2b/attachments' \
               -H 'Authorization: Bearer <token>' \
               -H 'Content-Type: application/json' \
               --data '{
@@ -1293,7 +1303,7 @@ paths:
               "mime_type": "image/jpeg",
               "content_base64": "/9j/4AAQSkZJRgABAQEASABIAAA="
             }'
-  /api/v1/claims/status-sync:
+  /claims/status-sync:
     get:
       tags:
         - Рекламації
@@ -1351,19 +1361,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/claims/status-sync?uuids=f47ac10b-58cc-4372-a567-0e02b2c3d479,9f81d4fa-7dec-11d0-a765-00a0c91e6bf6' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/claims/status-sync?uuids=f47ac10b-58cc-4372-a567-0e02b2c3d479,9f81d4fa-7dec-11d0-a765-00a0c91e6bf6' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/claims/form-config:
+  /claims/form-config:
     get:
       tags:
         - Рекламації
@@ -1528,19 +1538,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/claims/form-config' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/claims/form-config' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/settlements/reconciliation-act:
+  /settlements/reconciliation-act:
     post:
       tags:
         - Фінанси
@@ -1604,17 +1614,17 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X POST 'https://bas.example.ua/api/v1/settlements/reconciliation-act' \
+            curl -X POST 'https://bas.example.ua/hs/B2B/settlements/reconciliation-act' \
               -H 'Authorization: Bearer <token>' \
               -H 'Content-Type: application/json' \
               --data '{
@@ -1627,7 +1637,7 @@ paths:
               "date_from": "2026-01-01",
               "date_to": "2026-08-31"
             }'
-  /api/v1/knowledge-base:
+  /knowledge-base:
     get:
       tags:
         - Прайс-листи і база знань
@@ -1721,19 +1731,19 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/knowledge-base?limit=500' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/knowledge-base?limit=500' \
               -H 'Authorization: Bearer <token>'
-  /api/v1/own-delivery/cities:
+  /own-delivery/cities:
     get:
       tags:
         - Довідники доставки
@@ -1808,17 +1818,17 @@ paths:
       security:
         - basToken: []
       servers:
-        - url: https://{bas_host}
-          description: Сервер BAS. Адресу BAS повідомляє адміністратору порталу.
+        - url: "{bas_base_url}"
+          description: Базова адреса HTTP-сервісу BAS разом зі шляхом. BAS повідомляє її адміністратору порталу; портал додає до неї лише шлях ендпоінта.
           variables:
-            bas_host:
-              default: bas.example.ua
-              description: Хост сервера BAS
+            bas_base_url:
+              default: https://bas.example.ua/hs/B2B
+              description: Базова адреса HTTP-сервісу BAS
       x-codeSamples:
         - lang: curl
           label: curl
           source: |-
-            curl -X GET 'https://bas.example.ua/api/v1/own-delivery/cities?limit=500' \
+            curl -X GET 'https://bas.example.ua/hs/B2B/own-delivery/cities?limit=500' \
               -H 'Authorization: Bearer <token>'
   /api/v1/webhooks/bas:
     post:
@@ -2668,7 +2678,7 @@ webhooks:
         - Події вебхука
       summary: price.sync — ціни виду цін змінилися
       description: |-
-        Масова зміна цін одного виду цін. Два варіанти: самі рядки (≤ 1000 в події, більше — кількома подіями в пакеті) або сигнал `updated_since`, після якого портал забирає зміни через `GET /api/v1/prices`. Зміни РРЦ — подією `product.sync`.
+        Масова зміна цін одного виду цін. Два варіанти: самі рядки (≤ 1000 в події, більше — кількома подіями в пакеті) або сигнал `updated_since`, після якого портал забирає зміни через `GET /prices`. Зміни РРЦ — подією `product.sync`.
 
         Надсилається на `POST /api/v1/webhooks/bas` — окремо або в пакеті.
       requestBody:
@@ -3008,7 +3018,7 @@ webhooks:
         - Події вебхука
       summary: report.ready — акт звірки готовий
       description: |-
-        Відповідь на `POST /api/v1/settlements/reconciliation-act` з тим самим `request_id`: `ready` з файлами (посиланнями) або `failed` з причиною, яку побачить клієнт.
+        Відповідь на `POST /settlements/reconciliation-act` з тим самим `request_id`: `ready` з файлами (посиланнями) або `failed` з причиною, яку побачить клієнт.
 
         Надсилається на `POST /api/v1/webhooks/bas` — окремо або в пакеті.
       requestBody:
@@ -3475,7 +3485,7 @@ components:
               portal_order_uuid:
                 type: string
                 format: uuid
-                description: "`portal_order_uuid` з `POST /api/v1/orders`."
+                description: "`portal_order_uuid` з `POST /orders`."
               bas_order_number:
                 type: string
                 minLength: 1
@@ -3500,7 +3510,7 @@ components:
                   - nova_poshta
                   - nova_poshta_address
                   - own_delivery
-                description: Спосіб доставки, якщо менеджер його змінив. Значення як у `POST /api/v1/orders`.
+                description: Спосіб доставки, якщо менеджер його змінив. Значення як у `POST /orders`.
               ttn_number:
                 type:
                   - string
@@ -3530,7 +3540,7 @@ components:
                 description: Чи оплачено.
               needs_price_approval:
                 type: boolean
-                description: "`true` — ціни в BAS відрізняються від цін порталу; клієнт має підтвердити нові ціни або скасувати (`POST /api/v1/orders/{portal_order_uuid}/price-approval`)."
+                description: "`true` — ціни в BAS відрізняються від цін порталу; клієнт має підтвердити нові ціни або скасувати (`POST /orders/{portal_order_uuid}/price-approval`)."
               lines:
                 type: array
                 items:
@@ -4187,7 +4197,7 @@ components:
         portal_order_uuid:
           type: string
           format: uuid
-          description: Замовлення, за яким рекламація, — `portal_order_uuid` з `POST /api/v1/orders`.
+          description: Замовлення, за яким рекламація, — `portal_order_uuid` з `POST /orders`.
         order_number_bas:
           type: string
           minLength: 1
@@ -4196,7 +4206,7 @@ components:
         reason:
           type: string
           pattern: ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
-          description: Причина — `code` з `GET /api/v1/claims/form-config`.
+          description: Причина — `code` з `GET /claims/form-config`.
         comment:
           type:
             - string
@@ -4379,7 +4389,7 @@ components:
               - mime_type
               - size
             description: Файл рекламації — лише опис; вміст надходить окремим запитом.
-          description: Усі файли рекламації (може бути порожнім), ≤ 12 МБ разом. Кожен файл надійде окремо на `POST /api/v1/claims/{claim_uuid}/attachments`.
+          description: Усі файли рекламації (може бути порожнім), ≤ 12 МБ разом. Кожен файл надійде окремо на `POST /claims/{claim_uuid}/attachments`.
       required:
         - claim_uuid
         - claim_number
@@ -4491,7 +4501,7 @@ components:
               claim_uuid:
                 type: string
                 format: uuid
-                description: "`claim_uuid` з `POST /api/v1/claims`. Потрібен він або `bas_claim_number`."
+                description: "`claim_uuid` з `POST /claims`. Потрібен він або `bas_claim_number`."
               bas_claim_number:
                 type: string
                 minLength: 1
@@ -5171,7 +5181,7 @@ components:
             portal_order_uuid:
               type: string
               format: uuid
-              description: "`portal_order_uuid` з `POST /api/v1/orders`."
+              description: "`portal_order_uuid` з `POST /orders`."
             bas_order_number:
               type: string
               minLength: 1
@@ -5196,7 +5206,7 @@ components:
                 - nova_poshta
                 - nova_poshta_address
                 - own_delivery
-              description: Спосіб доставки, якщо менеджер його змінив. Значення як у `POST /api/v1/orders`.
+              description: Спосіб доставки, якщо менеджер його змінив. Значення як у `POST /orders`.
             ttn_number:
               type:
                 - string
@@ -5226,7 +5236,7 @@ components:
               description: Чи оплачено.
             needs_price_approval:
               type: boolean
-              description: "`true` — ціни в BAS відрізняються від цін порталу; клієнт має підтвердити нові ціни або скасувати (`POST /api/v1/orders/{portal_order_uuid}/price-approval`)."
+              description: "`true` — ціни в BAS відрізняються від цін порталу; клієнт має підтвердити нові ціни або скасувати (`POST /orders/{portal_order_uuid}/price-approval`)."
             lines:
               type: array
               items:
@@ -5714,7 +5724,7 @@ components:
                 updated_since:
                   type: string
                   format: date-time
-                  description: З якого моменту змінилися ціни (UTC) — портал забере їх через `GET /api/v1/prices`.
+                  description: З якого моменту змінилися ціни (UTC) — портал забере їх через `GET /prices`.
               required:
                 - price_type_guid
                 - updated_since
@@ -5838,7 +5848,7 @@ components:
             claim_uuid:
               type: string
               format: uuid
-              description: "`claim_uuid` з `POST /api/v1/claims`. Потрібен він або `bas_claim_number`."
+              description: "`claim_uuid` з `POST /claims`. Потрібен він або `bas_claim_number`."
             bas_claim_number:
               type: string
               minLength: 1
@@ -6063,7 +6073,7 @@ components:
                 request_id:
                   type: string
                   format: uuid
-                  description: "`request_id` з `POST /api/v1/settlements/reconciliation-act`."
+                  description: "`request_id` з `POST /settlements/reconciliation-act`."
                 status:
                   type: string
                   enum:
@@ -6106,7 +6116,7 @@ components:
                 request_id:
                   type: string
                   format: uuid
-                  description: "`request_id` з `POST /api/v1/settlements/reconciliation-act`."
+                  description: "`request_id` з `POST /settlements/reconciliation-act`."
                 status:
                   type: string
                   enum:
