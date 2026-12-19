@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Praktyk B2B — API інтеграції з BAS
-  version: "0.19"
+  version: "0.20"
   description: |-
     # Огляд
 
@@ -133,6 +133,11 @@ info:
     `updated_since` повертає лише записи, змінені з указаного моменту. Без нього — повний перелік: за
     повним обходом портал звіряє дані (товар чи документ, якого повний обхід не повернув, вимикається).
 
+    У `/catalog/full-export` і `/prices` кожен запис сторінки перевіряється окремо. Запис, що порушує
+    контракт, пропускається: товар зберігає попередні дані (не вимикається), решта сторінки
+    застосовується, а пропущені записи з назвами полів видно в журналі порталу. Виправлений запис
+    оновиться наступним обходом або подією `product.sync`.
+
     # Вебхук
 
     Усі події BAS → портал — на один ендпоінт `POST /api/v1/webhooks/bas`. Подія — це конверт:
@@ -193,9 +198,13 @@ info:
 
     **Рекламація.**
 
-    1. `POST /claims` з переліком файлів → `200` з `bas_claim_number`.
-    2. Для кожного файлу з переліку → `POST /claims/{claim_uuid}/attachments`.
-    3. Рішення комісії, акти, коригувальна накладна → `claim.sync`.
+    1. `POST /claims` з переліком усіх файлів → `200` з `bas_claim_number`. Файлів може бути
+       скільки завгодно, у тому числі кілька в одному слоті (`kind`).
+    2. Для кожного файлу з переліку — окремий `POST /claims/{claim_uuid}/attachments` (5 файлів —
+       5 запитів), щоб тіло запиту ніколи не наближалося до ліміту.
+    3. Зміна статусу (`registered` → `processing` → `satisfied` / `not_satisfied` /
+       `returned_for_revision`), результат розгляду текстом (`review_result`), акти, коригувальна
+       накладна → `claim.sync`.
 
     **Акт звірки.**
 
@@ -669,7 +678,10 @@ paths:
       tags:
         - Каталог і ціни
       summary: Повний каталог
-      description: "Щоночі о 02:00 портал обходить усі сторінки й звіряє каталог: товар, якого повний обхід не повернув, деактивується. Довідники (`units`, `price_types`, `categories`, `warehouses`) — лише на першій сторінці; товари — на кожній. `next_cursor: null` — остання сторінка."
+      description: |-
+        Щоночі о 02:00 портал обходить усі сторінки й звіряє каталог: товар, якого повний обхід не повернув, деактивується. Довідники (`units`, `price_types`, `categories`, `warehouses`) — лише на першій сторінці; товари — на кожній. `next_cursor: null` — остання сторінка.
+
+        **Один запис `items` — одна позиція** (номенклатура + характеристика), і `limit` рахує саме позиції: номенклатура з 50 характеристиками — 50 записів. Характеристики однієї номенклатури можуть розійтися на кілька сторінок, тому `next_cursor` має вказувати на позицію (напр. остання пара `product_guid` + `characteristic_guid` у стабільному порядку), а не на номенклатуру.
       parameters:
         - schema:
             type: string
@@ -683,9 +695,9 @@ paths:
             type: integer
             minimum: 1
             maximum: 1000
-            description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
+            description: Максимум записів (`items`) на сторінці, 1–1000. Для товарів і цін запис — це позиція (номенклатура + характеристика), тож характеристики однієї номенклатури рахуються окремо й можуть розійтися на кілька сторінок. Портал завжди передає `limit` (200–1000 залежно від довідника); BAS може повернути менше, але не більше.
           required: false
-          description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
+          description: Максимум записів (`items`) на сторінці, 1–1000. Для товарів і цін запис — це позиція (номенклатура + характеристика), тож характеристики однієї номенклатури рахуються окремо й можуть розійтися на кілька сторінок. Портал завжди передає `limit` (200–1000 залежно від довідника); BAS може повернути менше, але не більше.
           name: limit
           in: query
           example: 500
@@ -750,7 +762,6 @@ paths:
                       - warehouse_id: WH-KYIV-01
                         name: Київ-1
                         address: м. Київ, вул. Складська, 1
-                        region: Київська
                         working_hours: Пн–Пт 8:00–18:00
                         supports_pickup: true
                     items:
@@ -840,9 +851,9 @@ paths:
             type: integer
             minimum: 1
             maximum: 1000
-            description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
+            description: Максимум записів (`items`) на сторінці, 1–1000. Для товарів і цін запис — це позиція (номенклатура + характеристика), тож характеристики однієї номенклатури рахуються окремо й можуть розійтися на кілька сторінок. Портал завжди передає `limit` (200–1000 залежно від довідника); BAS може повернути менше, але не більше.
           required: false
-          description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
+          description: Максимум записів (`items`) на сторінці, 1–1000. Для товарів і цін запис — це позиція (номенклатура + характеристика), тож характеристики однієї номенклатури рахуються окремо й можуть розійтися на кілька сторінок. Портал завжди передає `limit` (200–1000 залежно від довідника); BAS може повернути менше, але не більше.
           name: limit
           in: query
           example: 500
@@ -1058,9 +1069,9 @@ paths:
       description: |-
         **Ідемпотентно за `claim_uuid`:** повтор повертає `200` з тією самою рекламацією.
 
-        Рекламація містить лише **перелік** файлів (`attachments`); кожен файл портал надсилає окремо на `POST /claims/{claim_uuid}/attachments` після успішної реєстрації. Обмеження: ≤ 5 МБ на файл, ≤ 12 МБ на рекламацію.
+        Рекламація містить лише **перелік** файлів (`attachments`) — скільки завгодно, у тому числі кілька в одному слоті (`kind`). Кожен файл портал надсилає окремим запитом на `POST /claims/{claim_uuid}/attachments` після успішної реєстрації: 5 файлів — 5 запитів. Так тіло запиту ніколи не наближається до ліміту. Обмеження: ≤ 5 МБ на файл, ≤ 12 МБ на рекламацію.
 
-        `reason` — `code` з `GET /claims/form-config`. Поля `end_client.*`, `defect.*` і `comment` можуть бути `null` — форма їх не запитувала або клієнт не заповнив.
+        `reason` — `code` з `GET /claims/form-config`. `comment` — один текст із сайту: бажане вирішення і коментар клієнта. Поля `end_client.*` і `defect.*` можуть бути `null` — форма їх не запитувала або клієнт не заповнив.
       requestBody:
         required: true
         content:
@@ -1079,8 +1090,9 @@ paths:
                   portal_order_uuid: 9f81d4fa-7dec-11d0-a765-00a0c91e6bf6
                   order_number_bas: ПРК-00842
                   reason: factory_defect
-                  comment: Пошкоджено замок у 2-х пачках
-                  preferred_resolution: balance_credit
+                  comment: |-
+                    Бажане вирішення: Зарахування на баланс.
+                    Пошкоджено замок у 2-х пачках
                   end_client:
                     name: Петренко П.П.
                     phone: "+380671112233"
@@ -1175,8 +1187,7 @@ paths:
               "portal_order_uuid": "9f81d4fa-7dec-11d0-a765-00a0c91e6bf6",
               "order_number_bas": "ПРК-00842",
               "reason": "factory_defect",
-              "comment": "Пошкоджено замок у 2-х пачках",
-              "preferred_resolution": "balance_credit",
+              "comment": "Бажане вирішення: Зарахування на баланс.\nПошкоджено замок у 2-х пачках",
               "end_client": {
                 "name": "Петренко П.П.",
                 "phone": "+380671112233",
@@ -1216,7 +1227,7 @@ paths:
       tags:
         - Рекламації
       summary: Файл рекламації
-      description: Один файл уже зареєстрованої рекламації — по запиту на кожен файл з її `attachments`; `kind` — слот форми. Base64, ≤ 5 МБ після декодування. **Ідемпотентно за `attachment_id`:** повтор повертає `200` і не зберігає файл вдруге. Технічні помилки портал повторює за звичайним розкладом; поки всі файли не прийнято, рекламація на порталі має статус «передається в BAS».
+      description: Один файл уже зареєстрованої рекламації — по запиту на кожен файл з її `attachments`; `kind` — слот форми (в одному слоті може бути кілька файлів). Base64, ≤ 5 МБ після декодування. **Ідемпотентно за `attachment_id`:** повтор повертає `200` і не зберігає файл вдруге. Технічні помилки портал повторює за звичайним розкладом; поки всі файли не прийнято, рекламація на порталі має статус «передається в BAS».
       parameters:
         - schema:
             type: string
@@ -1331,11 +1342,8 @@ paths:
                     claims:
                       - claim_uuid: c9a1e8f2-4b3d-4e5f-8a6b-7c8d9e0f1a2b
                         bas_claim_number: РЕК-00124
-                        status: on_review
-                        compensation_type: null
-                        compensation_amount: null
-                        reject_reason: null
-                        commission_comment: Очікується фото підтвердження від Нової Пошти.
+                        status: processing
+                        review_result: null
                         claim_act_url: https://bas.example.ua/storage/claims/act-РЕК-00124.pdf
                         act_pdf_url: null
                         corrective_invoice_url: null
@@ -1656,9 +1664,9 @@ paths:
             type: integer
             minimum: 1
             maximum: 1000
-            description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
+            description: Максимум записів (`items`) на сторінці, 1–1000. Для товарів і цін запис — це позиція (номенклатура + характеристика), тож характеристики однієї номенклатури рахуються окремо й можуть розійтися на кілька сторінок. Портал завжди передає `limit` (200–1000 залежно від довідника); BAS може повернути менше, але не більше.
           required: false
-          description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
+          description: Максимум записів (`items`) на сторінці, 1–1000. Для товарів і цін запис — це позиція (номенклатура + характеристика), тож характеристики однієї номенклатури рахуються окремо й можуть розійтися на кілька сторінок. Портал завжди передає `limit` (200–1000 залежно від довідника); BAS може повернути менше, але не більше.
           name: limit
           in: query
           example: 500
@@ -1762,9 +1770,9 @@ paths:
             type: integer
             minimum: 1
             maximum: 1000
-            description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
+            description: Максимум записів (`items`) на сторінці, 1–1000. Для товарів і цін запис — це позиція (номенклатура + характеристика), тож характеристики однієї номенклатури рахуються окремо й можуть розійтися на кілька сторінок. Портал завжди передає `limit` (200–1000 залежно від довідника); BAS може повернути менше, але не більше.
           required: false
-          description: Максимум записів на сторінці, 1–1000. Портал завжди передає його (200–1000 залежно від довідника); BAS може повернути менше.
+          description: Максимум записів (`items`) на сторінці, 1–1000. Для товарів і цін запис — це позиція (номенклатура + характеристика), тож характеристики однієї номенклатури рахуються окремо й можуть розійтися на кілька сторінок. Портал завжди передає `limit` (200–1000 залежно від довідника); BAS може повернути менше, але не більше.
           name: limit
           in: query
           example: 500
@@ -2850,7 +2858,7 @@ webhooks:
         - Події вебхука
       summary: claim.sync — рекламація змінилася
       description: |-
-        Пошук за `claim_uuid` (або `bas_claim_number`). Часткове оновлення. Відхилення: `status: rejected`, `compensation_type: rejected` і `reject_reason` разом.
+        Пошук за `claim_uuid` (або `bas_claim_number`). Часткове оновлення: новий `status` і `review_result` (результат розгляду текстом), документи посиланнями.
 
         Надсилається на `POST /api/v1/webhooks/bas` — окремо або в пакеті.
       requestBody:
@@ -2860,8 +2868,8 @@ webhooks:
             schema:
               $ref: "#/components/schemas/ClaimSyncEvent"
             examples:
-              Погоджено:
-                summary: Погоджено
+              Задоволена:
+                summary: Задоволена
                 value:
                   event: claim.sync
                   event_id: 5e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a49
@@ -2869,11 +2877,8 @@ webhooks:
                   payload:
                     claim_uuid: c9a1e8f2-4b3d-4e5f-8a6b-7c8d9e0f1a2b
                     bas_claim_number: РЕК-00124
-                    status: approved
-                    compensation_type: balance_credit
-                    compensation_amount: 1480
-                    reject_reason: null
-                    commission_comment: Акт дефектації №DF-092 від 24.08.2026.
+                    status: satisfied
+                    review_result: Дефект підтверджено (акт дефектації №DF-092 від 24.08.2026). 1 480,00 грн зараховано на баланс.
                     claim_act_url: https://bas.example.ua/storage/claims/act-РЕК-00124.pdf
                     act_pdf_url: https://bas.example.ua/storage/claims/return-РЕК-00124.pdf
                     corrective_invoice_url: https://bas.example.ua/storage/claims/ci-РЕК-00124.pdf
@@ -3994,14 +3999,12 @@ components:
                 type: string
                 minLength: 1
                 description: Адреса складу.
-              region:
-                type: string
-                minLength: 1
-                description: Область.
               working_hours:
-                type: string
+                type:
+                  - string
+                  - "null"
                 minLength: 1
-                description: "Графік роботи текстом: «Пн–Пт 9:00–18:00»."
+                description: "Графік роботи текстом: «Пн–Пт 9:00–18:00»; `null` або немає — не вказано."
               supports_pickup:
                 type: boolean
                 description: "`true` — склад пропонується для самовивозу."
@@ -4009,8 +4012,6 @@ components:
               - warehouse_id
               - name
               - address
-              - region
-              - working_hours
               - supports_pickup
             description: Склад Практика.
           description: Довідник складів — лише на першій сторінці.
@@ -4208,18 +4209,9 @@ components:
           pattern: ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
           description: Причина — `code` з `GET /claims/form-config`.
         comment:
-          type:
-            - string
-            - "null"
-          minLength: 1
-          description: Коментар клієнта.
-        preferred_resolution:
           type: string
-          enum:
-            - balance_credit
-            - exchange
-            - bank_refund
-          description: "Бажане вирішення: `balance_credit` — зарахування на баланс; `exchange` — обмін товару; `bank_refund` — повернення коштів на банківський рахунок."
+          minLength: 1
+          description: "Коментар клієнта одним текстом: бажане вирішення (перший рядок) і коментар, якщо клієнт його залишив."
         end_client:
           type: object
           properties:
@@ -4400,7 +4392,6 @@ components:
         - order_number_bas
         - reason
         - comment
-        - preferred_resolution
         - end_client
         - defect
         - video_url
@@ -4511,39 +4502,17 @@ components:
                 type: string
                 enum:
                   - registered
-                  - on_review
-                  - approved
-                  - compensated
-                  - rejected
-                description: "Статус рекламації: `registered` — зареєстровано; `on_review` — на розгляді; `approved` — погоджено; `compensated` — компенсовано; `rejected` — відхилено комісією."
-              compensation_type:
-                type:
-                  - string
-                  - "null"
-                enum:
-                  - balance_credit
-                  - exchange
-                  - bank_refund
-                  - rejected
-                  - null
-                description: "Рішення комісії: `balance_credit` — на баланс; `exchange` — обмін; `bank_refund` — на банківський рахунок; `rejected` — відхилено (лише разом зі `status: rejected`, і навпаки)."
-              compensation_amount:
-                type:
-                  - number
-                  - "null"
-                minimum: 0
-                description: Сума компенсації, грн з ПДВ.
-              reject_reason:
+                  - processing
+                  - satisfied
+                  - not_satisfied
+                  - returned_for_revision
+                description: "Статус рекламації: `registered` — Зареєстрована; `processing` — Обробляється; `satisfied` — Задоволена; `not_satisfied` — Не задоволена; `returned_for_revision` — Повернуто на допрацювання."
+              review_result:
                 type:
                   - string
                   - "null"
                 minLength: 1
-                description: Причина відмови для клієнта; обовʼязкова, коли рекламацію відхилено.
-              commission_comment:
-                type:
-                  - string
-                  - "null"
-                description: Коментар комісії для клієнта.
+                description: Результат розгляду одним текстом — рішення комісії, причина відмови або що треба доопрацювати. Клієнт бачить його як є.
               claim_act_url:
                 type:
                   - string
@@ -5858,39 +5827,17 @@ components:
               type: string
               enum:
                 - registered
-                - on_review
-                - approved
-                - compensated
-                - rejected
-              description: "Статус рекламації: `registered` — зареєстровано; `on_review` — на розгляді; `approved` — погоджено; `compensated` — компенсовано; `rejected` — відхилено комісією."
-            compensation_type:
-              type:
-                - string
-                - "null"
-              enum:
-                - balance_credit
-                - exchange
-                - bank_refund
-                - rejected
-                - null
-              description: "Рішення комісії: `balance_credit` — на баланс; `exchange` — обмін; `bank_refund` — на банківський рахунок; `rejected` — відхилено (лише разом зі `status: rejected`, і навпаки)."
-            compensation_amount:
-              type:
-                - number
-                - "null"
-              minimum: 0
-              description: Сума компенсації, грн з ПДВ.
-            reject_reason:
+                - processing
+                - satisfied
+                - not_satisfied
+                - returned_for_revision
+              description: "Статус рекламації: `registered` — Зареєстрована; `processing` — Обробляється; `satisfied` — Задоволена; `not_satisfied` — Не задоволена; `returned_for_revision` — Повернуто на допрацювання."
+            review_result:
               type:
                 - string
                 - "null"
               minLength: 1
-              description: Причина відмови для клієнта; обовʼязкова, коли рекламацію відхилено.
-            commission_comment:
-              type:
-                - string
-                - "null"
-              description: Коментар комісії для клієнта.
+              description: Результат розгляду одним текстом — рішення комісії, причина відмови або що треба доопрацювати. Клієнт бачить його як є.
             claim_act_url:
               type:
                 - string
